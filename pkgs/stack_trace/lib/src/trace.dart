@@ -55,10 +55,16 @@ final _firefoxEvalTrace = RegExp(r'@\S+ line \d+ >.* (Function|eval):\d+:\d+');
 /// "@", and they always have both the line and column number (or just a
 /// trailing colon if no column number is available). They can also contain
 /// empty lines or lines consisting only of `[native code]`.
+///
+/// The member description used to be `([.0-9A-Za-z_$/<]|\(.*\))*`, which
+/// backtracks exponentially on lines like `(a)(a)(a)...!`. Since `\(.*\)` can
+/// span several parenthesized groups, the member description below matches the
+/// same lines: member characters, at most one `(...)` span, member characters.
 final _firefoxSafariTrace = RegExp(
     r'^'
-    r'(' // Member description. Not present in some Safari frames.
-    r'([.0-9A-Za-z_$/<]|\(.*\))*' // Member name and arguments.
+    r'(?:' // Member description. Not present in some Safari frames.
+    r'[.0-9A-Za-z_$/<]*' // Member name.
+    r'(?:\(.*\)[.0-9A-Za-z_$/<]*)?' // Arguments and the rest of the name.
     r'@'
     r')?'
     r'[^\s]*' // Frame URL.

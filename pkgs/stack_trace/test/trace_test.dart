@@ -135,6 +135,31 @@ void main() {
           trace.frames[1].uri, equals(Uri.parse('https://pub.dev/thing.js')));
     });
 
+    test('parses a Firefox/Safari stack trace with "@" and ")" in arguments',
+        () {
+      var trace = Trace.parse(
+          '.foo(12, "@)()/<")@https://example.com/stuff.dart.js:560\n'
+          '.bar(")@")/<@https://example.com/stuff.dart.js:561:3');
+
+      expect(trace.frames[0].uri,
+          equals(Uri.parse('https://example.com/stuff.dart.js')));
+      expect(trace.frames[0].member, equals('foo'));
+      expect(trace.frames[0].line, equals(560));
+      expect(trace.frames[1].member, equals('bar.<fn>'));
+      expect(trace.frames[1].line, equals(561));
+      expect(trace.frames[1].column, equals(3));
+    });
+
+    test('parses a line with many parenthesized groups quickly', () {
+      // This used to backtrack exponentially while checking whether the trace
+      // is a Firefox/Safari trace, taking about half a minute.
+      var stopwatch = Stopwatch()..start();
+      var trace = Trace.parse('${'(a)' * 30}!');
+      expect(stopwatch.elapsed, lessThan(const Duration(seconds: 5)));
+      expect(trace.frames, hasLength(1));
+      expect(trace.frames.single, isA<UnparsedFrame>());
+    });
+
     test('parses a Firefox/Safari stack trace correctly', () {
       var trace = Trace.parse('Foo._bar@https://example.com/stuff.js:42\n'
           'zip/<@https://example.com/stuff.js:0\n'

@@ -1,3 +1,8 @@
+## 1.12.3-wip
+
+* Fix slow (quadratic or exponential) regular expression backtracking in
+  `Frame.parseVM` and `Trace.parse` on some malformed input.
+
 ## 1.12.2
 
 * Relax parsing of V8 traces to allow a missing initial description.

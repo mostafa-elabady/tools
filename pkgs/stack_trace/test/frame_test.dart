@@ -67,6 +67,39 @@ void main() {
       expect(frame.line, isNull);
       expect(frame.column, isNull);
     });
+
+    test('returns an UnparsedFrame for a frame without a trailing ")"', () {
+      expectIsUnparsed(Frame.parseVM,
+          '#1      Foo._bar (file:///home/nweiz/code/stuff.dart:42:21) ');
+      expectIsUnparsed(Frame.parseVM,
+          '#1      Foo._bar (file:///home/nweiz/code/stuff.dart');
+    });
+
+    test('returns an UnparsedFrame for a frame with a line terminator', () {
+      for (var terminator in ['\n', '\r', '\u{2028}', '\u{2029}']) {
+        expectIsUnparsed(
+            Frame.parseVM, '#1      Foo._bar (foo.dart:42$terminator)');
+        expectIsUnparsed(
+            Frame.parseVM, '#1      Foo.${terminator}_bar (foo.dart:42)');
+      }
+    });
+
+    test('parses a frame with a line terminator before the member', () {
+      var frame = Frame.parseVM('#1 \r Foo._bar (foo.dart:42:21)');
+      expect(frame, isNot(isA<UnparsedFrame>()));
+      expect(frame.member, equals('Foo._bar'));
+      expect(frame.line, equals(42));
+      expect(frame.column, equals(21));
+    });
+
+    test('returns an UnparsedFrame for long malformed frames quickly', () {
+      // These used to backtrack quadratically and take over a minute.
+      var parens = ' (' * 100000;
+      var stopwatch = Stopwatch()..start();
+      expectIsUnparsed(Frame.parseVM, '#1      Foo$parens');
+      expectIsUnparsed(Frame.parseVM, '#1      Foo$parens\r)');
+      expect(stopwatch.elapsed, lessThan(const Duration(seconds: 5)));
+    });
   });
 
   group('.parseV8', () {

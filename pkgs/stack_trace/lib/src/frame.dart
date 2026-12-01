@@ -12,6 +12,15 @@ import 'unparsed_frame.dart';
 // #1      Foo._bar (file:///home/nweiz/code/stuff.dart)
 final _vmFrame = RegExp(r'^#\d+\s+(\S.*) \((.+?)((?::\d+){0,2})\)$');
 
+// A linear-time check that a line has the overall shape of a [_vmFrame] match.
+//
+// [_vmFrame] backtracks quadratically on long lines that can't match, such as
+// `'#1 F${' (' * 8000}x'`. A line it matches always ends in `)` and has no
+// line terminator after the `#N` prefix, since `.`, ` \(` and `\)` can't match
+// one. This regex checks only that, without ambiguity, so lines that fail it
+// are rejected without trying [_vmFrame].
+final _vmFrameShape = RegExp(r'^#\d+\s+\S[^\r\n\u2028\u2029]*\)$');
+
 //     at Object.stringify (native)
 //     at VW.call$0 (https://example.com/stuff.dart.js:560:28)
 //     at VW.call$0 (eval as fn
@@ -220,6 +229,7 @@ class Frame {
           return Frame(Uri(), null, null, '...');
         }
 
+        if (!_vmFrameShape.hasMatch(frame)) return UnparsedFrame(frame);
         var match = _vmFrame.firstMatch(frame);
         if (match == null) return UnparsedFrame(frame);
 
